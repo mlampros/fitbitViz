@@ -1,18 +1,19 @@
 Package: fitbitViz
 Type: Package
 Title: 'Fitbit' Visualizations
-Version: 1.0.8
-Date: 2026-04-27
+Version: 1.1.0
+Date: 2026-12-31
 Authors@R: c( person(given = "Lampros", family = "Mouselimis", email = "mouselimislampros@gmail.com", role = c("aut", "cre"), comment = c(ORCID = "https://orcid.org/0000-0002-8024-1546")) )
 Maintainer: Lampros Mouselimis <mouselimislampros@gmail.com>
 URL: https://github.com/mlampros/fitbitViz, https://mlampros.github.io/fitbitViz/
+BugReports: https://github.com/mlampros/fitbitViz/issues
 Description: Visualization of pre-downloaded 'Fitbit' personal health data using 'ggplot2' Visualizations, 'Leaflet' and 3-dimensional 'Rayshader' Maps. The 3-dimensional 'Rayshader' Map requires the installation of the 'CopernicusDEM' R package which includes the 30- and 90-meter elevation data.
 License: GPL-3
 Encoding: UTF-8
 Depends: R(>= 3.5)
 Imports:
     glue, 
-    ggplot2, 
+    ggplot2 (>= 3.4.0),
     lubridate, 
     patchwork, 
     data.table, 

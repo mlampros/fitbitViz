@@ -27,7 +27,7 @@ an object of class list
 Extract the sf-object and raster extent based on a buffer (in meters)
 }
 \details{
-To create the buffer in meters using the 'sf' package I had to transform to another projection - by default I've used 7801 - as suggested in the following stackoverflow thread, https://stackoverflow.com/a/54754935/8302386
+To create the buffer in meters using the 'sf' package I had to transform to another projection as suggested in the following stackoverflow thread, https://stackoverflow.com/a/54754935/8302386. The projection is the UTM zone of the centre of the input coordinates (up to version 1.0.8 it was always EPSG:7801, a projection for Bulgaria, which gave too small buffers far from it, for instance approximately 420 instead of 1000 meters in the southern hemisphere)
 }
 \examples{
 \dontrun{

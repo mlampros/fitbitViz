@@ -1,4 +1,19 @@
 
+## fitbitViz 1.1.0
+
+* The heatmap of the *sleep_time_series()* function (*plt_lev_heatmap*) could not be displayed with *ggplot2* (>= 4.0.0), it gave the error *"Aesthetics must be either length 1 or the same as the data"*. The colours of the labels of the y-axis of this heatmap correspond now to the sleep levels.
+* The *sleep_single_day()* and *sleep_time_series()* functions use **all sleep records** of a date (for instance the night sleep and a nap), previously only the first record was used. They also accept a response that was parsed with *jsonlite::fromJSON()* (data.frames, which gave an error although it is the way that the documentation mentions) besides nested lists, and a sleep record that consists of a single level.
+* The *GPS_TCX_data()* function returns the track points of **all laps** of a .tcx file (previously only of the first lap). A track point without a heart rate value gives a missing value and a track point without a GPS position is removed (previously the values of such a track point were saved in the wrong columns). The *Date* column is the date of the *time_zone* parameter (previously the UTC date, which was the previous day for an activity shortly after midnight).
+* **Results change for the *extend_AOI_buffer()* function**: the buffer is computed in the UTM zone of the input coordinates. Previously a projection for Bulgaria (EPSG:7801) was used for every area, which gave a too small buffer far from it (for a *buffer_in_meters* of 1000: approximately 947 meters in Oslo and 423 meters in Sydney or Cape Town). The differences in Greece are smaller than 5 meters.
+* The *gps_lat_lon_to_LINESTRING()* function gave an error for a route that only ascends (the highest point is the last GPS point) or if the *time_split_asc_desc* was later than the end of the activity. In these cases (and for a route that only descends) it returns the whole route as a single line and the other line is NULL. The *rayshader_3d_DEM()* function accepts such an output.
+* The *zoom* parameter of the *rayshader_3d_DEM()* function was ignored (the value 0.5 was always used), and an error of the 3-dimensional plot was not reported.
+* The colour scale of the *heart_rate_heatmap()* function is extended if the heart rate values are lower than 40 or higher than 220 (previously these values appeared in grey colour).
+* I replaced the *size* with the *linewidth* parameter for the lines of the plots (deprecated since *ggplot2* 3.4.0, which is now the minimum required version).
+* **Sample data:** I added the *sleep_input.RDS* (the input of the *sleep_single_day()* and *sleep_time_series()* functions) and the *sample_activity.tcx* (the input of the *GPS_TCX_data()* function) files to the *inst/tests_vignette_rds/* folder; both include made-up data. I removed the plot objects from the *heart_dat.RDS* and *sleep_ts.RDS* files because they were saved with an old *ggplot2* version and could not be displayed any more (the data of these files is unchanged).
+* I updated the examples of the *heart_rate_heatmap()*, *heart_rate_variability_sleep_time()*, *sleep_single_day()*, *sleep_time_series()* and *GPS_TCX_data()* functions (two of them still used the *user_id* and *token* parameters that were removed in version 1.0.8) and I added tests that display every plot.
+* The previous API-based version can be installed with *remotes::install_version("fitbitViz", version = "1.0.7")* (the *v1.0.7* tag that the README.md file mentioned does not exist in the Github repository).
+
+
 ## fitbitViz 1.0.8
 
 * **Breaking change — Fitbit Web API dependency removed.** All functions that previously required a `user_id` and `token` have been refactored to accept pre-downloaded data directly, eliminating the dependency on `httr`, `jsonlite`, and `base64enc`. This change was driven by recurring Fitbit API policy changes (GitHub issues [#4](https://github.com/mlampros/fitbitViz/issues/4), [#5](https://github.com/mlampros/fitbitViz/issues/5), [#7](https://github.com/mlampros/fitbitViz/issues/7), [#8](https://github.com/mlampros/fitbitViz/issues/8), [#11](https://github.com/mlampros/fitbitViz/issues/11)).
@@ -10,7 +25,7 @@
   * `sleep_time_series(sleep_data_list, ...)` — accepts a named list of per-date sleep responses
   * `GPS_TCX_data(tcx_file, time_zone, ...)` — accepts a path to an exported `.tcx` file
 * **Sample data:** The `inst/tests_vignette_rds/` folder ships `.RDS` files (`heart_dat.RDS`, `sleep_ts.RDS`, `res_tcx.RDS`) that illustrate the expected input structure for each refactored function.
-* Users who need the previous API-based version can install it with `remotes::install_github("mlampros/fitbitViz@v1.0.7")` or from the CRAN archive at `https://cran.r-project.org/src/contrib/Archive/fitbitViz/fitbitViz_1.0.7.tar.gz`.
+* Users who need the previous API-based version can install it with `remotes::install_version("fitbitViz", version = "1.0.7")` or from the CRAN archive at `https://cran.r-project.org/src/contrib/Archive/fitbitViz/fitbitViz_1.0.7.tar.gz`.
 
 
 ## fitbitViz 1.0.7

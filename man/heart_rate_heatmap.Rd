@@ -22,24 +22,20 @@ Heart Rate Intraday Heatmap (by extracting the 'min.', 'median' and 'max.' value
 
 require(fitbitViz)
 
-# ...........................................
-# first compute the heart rate intraday data
-# ...........................................
+# ..................................................................
+# the pre-downloaded heart rate intraday data (here the sample data
+# of the package): a named list with one data.table for each date
+# ..................................................................
 
-USER_ID <- "99xxxx"
-token <- "my_long_web_api_token"
+file_heart <- system.file("tests_vignette_rds", "heart_dat.RDS", package = "fitbitViz")
+heart_dat <- readRDS(file_heart)
 
 heart_dat <- heart_rate_time_series(
-  user_id = USER_ID,
-  token = token,
-  date_start = "2021-03-09",
-  date_end = "2021-03-16",
-  time_start = "00:00",
-  time_end = "23:59",
+  heart_rate_intraday_list = heart_dat$heart_rate_intraday,
+  heart_rate = heart_dat$heart_rate,
   detail_level = "1min",
   ggplot_intraday = TRUE,
-  verbose = TRUE,
-  show_nchar_case_error = 135
+  verbose = TRUE
 )
 
 # ..........................................

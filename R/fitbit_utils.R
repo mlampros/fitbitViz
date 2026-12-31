@@ -204,7 +204,7 @@ plot_data_type <- function(dat_type_min, type) {
   dat_type_min$minute <- lubridate::ymd_hms(dat_type_min$minute)
 
   plt <- ggplot2::ggplot(dat_type_min, ggplot2::aes(x = minute, y = value)) +
-    ggplot2::geom_line(linetype = line_type, size = 1, color = "purple") +
+    ggplot2::geom_line(linetype = line_type, linewidth = 1, color = "purple") +
     ggplot2::scale_x_datetime(breaks = scales::date_breaks(x_lab_interval), date_labels = "%H:%M") +
     ggplot2::ylab(type) +
     ggplot2::xlab("Hour & Minutes") +
@@ -353,24 +353,20 @@ fitbit_data_type_by_date <- function(data,
 #'
 #' require(fitbitViz)
 #'
-#' # ...........................................
-#' # first compute the heart rate intraday data
-#' # ...........................................
+#' # ..................................................................
+#' # the pre-downloaded heart rate intraday data (here the sample data
+#' # of the package): a named list with one data.table for each date
+#' # ..................................................................
 #'
-#' USER_ID <- "99xxxx"
-#' token <- "my_long_web_api_token"
+#' file_heart <- system.file("tests_vignette_rds", "heart_dat.RDS", package = "fitbitViz")
+#' heart_dat <- readRDS(file_heart)
 #'
 #' heart_dat <- heart_rate_time_series(
-#'   user_id = USER_ID,
-#'   token = token,
-#'   date_start = "2021-03-09",
-#'   date_end = "2021-03-16",
-#'   time_start = "00:00",
-#'   time_end = "23:59",
+#'   heart_rate_intraday_list = heart_dat$heart_rate_intraday,
+#'   heart_rate = heart_dat$heart_rate,
 #'   detail_level = "1min",
 #'   ggplot_intraday = TRUE,
-#'   verbose = TRUE,
-#'   show_nchar_case_error = 135
+#'   verbose = TRUE
 #' )
 #'
 #' # ..........................................
@@ -411,10 +407,13 @@ heart_rate_heatmap <- function(heart_rate_intraday_data,
   dat_lev_breaks <- dat_lev_breaks[, .(weekday = unique(weekday)), by = "Date"]
   dat_lev_breaks <- dat_lev_breaks[order(dat_lev_breaks$Date, decreasing = F), ]
 
+  hr_low <- min(40, floor(min(data_heart$heart_rate, na.rm = TRUE) / 20) * 20) # the colour scale covers 40 to 220 and is extended if the data includes lower or higher values
+  hr_high <- max(220, ceiling(max(data_heart$heart_rate, na.rm = TRUE) / 20) * 20)
+
   plt <- ggplot2::ggplot(data = data_heart, ggplot2::aes(x = Date, y = level)) +
     ggplot2::geom_tile(ggplot2::aes(fill = heart_rate)) +
     ggplot2::coord_equal(ratio = 1) +
-    viridis::scale_fill_viridis(option = "magma", limits = c(40, 220), breaks = round(seq(40, 220, by = 20))) +
+    viridis::scale_fill_viridis(option = "magma", limits = c(hr_low, hr_high), breaks = round(seq(hr_low, hr_high, by = 20))) +
     ggthemes::theme_tufte(base_family = "Helvetica") +
     ggplot2::geom_text(ggplot2::aes(label = heart_rate, fontface = 2), color = "yellow", size = 4) + # fontface:  2 (bold), 3 (italic), 4 (bold.italic)
     ggplot2::scale_x_date(breaks = dat_lev_breaks$Date, labels = scales::date_format("%Y-%m-%d"), sec.axis = ggplot2::dup_axis(labels = dat_lev_breaks$weekday)) +
@@ -467,24 +466,20 @@ heart_rate_heatmap <- function(heart_rate_intraday_data,
 #'
 #' require(fitbitViz)
 #'
-#' # ...........................................
-#' # first compute the heart rate intraday data
-#' # ...........................................
+#' # ..................................................................
+#' # the pre-downloaded heart rate intraday data (here the sample data
+#' # of the package): a named list with one data.table for each date
+#' # ..................................................................
 #'
-#' USER_ID <- "99xxxx"
-#' token <- "my_long_web_api_token"
+#' file_heart <- system.file("tests_vignette_rds", "heart_dat.RDS", package = "fitbitViz")
+#' heart_dat <- readRDS(file_heart)
 #'
 #' heart_dat <- heart_rate_time_series(
-#'   user_id = USER_ID,
-#'   token = token,
-#'   date_start = "2021-03-09",
-#'   date_end = "2021-03-16",
-#'   time_start = "00:00",
-#'   time_end = "23:59",
+#'   heart_rate_intraday_list = heart_dat$heart_rate_intraday,
+#'   heart_rate = heart_dat$heart_rate,
 #'   detail_level = "1min",
 #'   ggplot_intraday = TRUE,
-#'   verbose = TRUE,
-#'   show_nchar_case_error = 135
+#'   verbose = TRUE
 #' )
 #'
 #' # .......................
@@ -529,7 +524,7 @@ heart_rate_variability_sleep_time <- function(heart_rate_data,
 
   if (ggplot_hr_var) {
     plt <- ggplot2::ggplot(hr_var, ggplot2::aes(x = Date, y = hr_variability)) +
-      ggplot2::geom_line(linetype = "dashed", size = 1, color = "purple") +
+      ggplot2::geom_line(linetype = "dashed", linewidth = 1, color = "purple") +
       ggplot2::coord_cartesian(ylim = c(min(hr_var$hr_variability) - 1, max(hr_var$hr_variability) + 1.0)) +
       ggplot2::scale_x_date(date_breaks = "1 day") +
       ggplot2::ylab("heart rate var.") +
@@ -554,11 +549,59 @@ heart_rate_variability_sleep_time <- function(heart_rate_data,
 
 
 
+#' The sleep levels of all sleep records of a pre-downloaded sleep response
+#'
+#' @param sleep_data the parsed JSON response of the Fitbit 'Get Sleep Log by Date' endpoint, either as nested lists (for instance \code{jsonlite::fromJSON(txt, simplifyVector = FALSE)}) or with data.frames (\code{jsonlite::fromJSON(txt)})
+#' @return a list with one data.frame (columns 'dateTime', 'level' and 'seconds') for each sleep record that includes levels, sorted by the begin of the sleep
+#'
+#' @importFrom lubridate ymd_hms
+#'
+#' @keywords internal
+
+sleep_records <- function(sleep_data) {
+  recs <- sleep_data$sleep
+  if (length(recs) == 0) {
+    return(list())
+  }
+
+  if (is.data.frame(recs)) { # the response was parsed to data.frames: one row for each sleep record
+    lst_levels <- recs$levels$data
+  } else {
+    lst_levels <- lapply(recs, function(x) x$levels$data)
+  }
+
+  out <- list()
+  for (lev in lst_levels) {
+    if (length(lev) == 0) next
+    if (is.data.frame(lev)) {
+      if (nrow(lev) == 0) next
+      sleep <- data.frame(dateTime = as.character(lev$dateTime), level = as.character(lev$level), seconds = as.character(lev$seconds), stringsAsFactors = F)
+    } else {
+      sleep <- lapply(lev, function(x) unlist(x)[c("dateTime", "level", "seconds")])
+      sleep <- data.frame(do.call(rbind, sleep), stringsAsFactors = F)
+      colnames(sleep) <- c("dateTime", "level", "seconds")
+    }
+    sleep$dateTime <- lubridate::ymd_hms(sleep$dateTime)
+    sleep$seconds <- as.numeric(sleep$seconds)
+    out[[length(out) + 1]] <- sleep
+  }
+
+  if (length(out) > 1) {
+    out <- out[order(vapply(out, function(x) as.numeric(min(x$dateTime)), numeric(1)))]
+  }
+  return(out)
+}
+
+
 #' Sleep Data of single day
 #'
 #' @param sleep_data a list object containing the pre-downloaded sleep data for the specified date. This is the parsed
 #'   JSON response from the Fitbit sleep endpoint (e.g. \code{jsonlite::fromJSON()} on the API response for
 #'   \code{/1.2/user/[user-id]/sleep/date/[date]/[date].json}). The list must have a \code{$sleep} element.
+#'   Both forms of the parsed response are accepted: nested lists (\code{jsonlite::fromJSON(txt, simplifyVector = FALSE)})
+#'   and data.frames (\code{jsonlite::fromJSON(txt)}). All sleep records of the date are used (for instance the night
+#'   sleep and a nap), up to version 1.0.8 only the first one was used. The 'sleep_input.RDS' file of the
+#'   'tests_vignette_rds' directory of the package includes a sample input.
 #' @param date a character string specifying the Date for which the sleep data should be returned. For instance, the date '2021-12-31' where the input order is 'year-month-day'
 #' @param ggplot_color_palette a character string specifying the color palette to be used. For a full list of palettes used in the ggplot see:  https://pmassicotte.github.io/paletteer_gallery/ The following color-palettes were tested and work well: "rcartocolor::Purp", "rcartocolor::Teal"
 #' @param verbose a boolean. If TRUE then information will be printed out in the console
@@ -578,6 +621,11 @@ heart_rate_variability_sleep_time <- function(heart_rate_data,
 #' require(fitbitViz)
 #'
 #' # 'sleep_data_day' is the parsed JSON list for a single date from the Fitbit sleep endpoint
+#' # (here the first date of the sample input of the package)
+#'
+#' file_sleep <- system.file("tests_vignette_rds", "sleep_input.RDS", package = "fitbitViz")
+#' sleep_data_list <- readRDS(file_sleep)
+#' sleep_data_day <- sleep_data_list[["2021-03-09"]]
 #'
 #' lst_out <- sleep_single_day(
 #'   sleep_data = sleep_data_day,
@@ -593,9 +641,9 @@ sleep_single_day <- function(sleep_data,
                              verbose = FALSE) {
   if (verbose) t_start <- proc.time()
 
-  content_list_obj <- sleep_data
+  sleep_recs <- sleep_records(sleep_data)
 
-  if (length(content_list_obj$sleep) == 0) {
+  if (length(sleep_recs) == 0) {
     lst_dat <- list(
       init_data = NULL,
       grouped_data = NULL,
@@ -603,60 +651,66 @@ sleep_single_day <- function(sleep_data,
       plt = NULL
     )
   } else {
-    sleep <- content_list_obj$sleep[[1]]$levels$data
-    sleep <- lapply(sleep, unlist)
-    sleep <- data.frame(do.call(rbind, sleep), stringsAsFactors = F)
-    sleep$dateTime <- lubridate::ymd_hms(sleep$dateTime)
-    sleep$seconds <- as.numeric(sleep$seconds)
+    if (verbose) cat(glue::glue("The sleep-time of {length(sleep_recs)} sleep record(s) will be transformed ..."), "\n")
+    lst_dtbl <- lst_dtbl_group <- list()
+    idx_row <- idx_group <- 0
 
-    if (verbose) cat("The sleep-time will be transformed ...\n")
-    lst_dtbl <- list()
+    for (sleep in sleep_recs) { # all sleep records of the day (for instance the night sleep and a nap)
 
-    for (ROW_outer in 1:nrow(sleep)) {
-      iter_row <- sleep[ROW_outer, , drop = F]
-      iter_row_begin <- iter_row$dateTime + lubridate::seconds(iter_row$seconds) # Initially I subtracted 1 second in this line so that it can serve as the end of the duration BUT then the levels are not connected
-      iter_row_end <- iter_row$dateTime + lubridate::seconds(iter_row$seconds)
+      for (ROW_outer in 1:nrow(sleep)) {
+        iter_row <- sleep[ROW_outer, , drop = F]
+        iter_row_begin <- iter_row$dateTime + lubridate::seconds(iter_row$seconds) # Initially I subtracted 1 second in this line so that it can serve as the end of the duration BUT then the levels are not connected
 
-      iter_dat <- data.table::setDT(list(
-        dateTime_start = iter_row$dateTime,
-        level_start = iter_row$level,
-        dateTime_end = iter_row_begin,
-        level_end = iter_row$level,
-        seconds = lubridate::seconds(iter_row$seconds)
-      ))
-      lst_dtbl[[ROW_outer]] <- iter_dat
+        iter_dat <- data.table::setDT(list(
+          dateTime_start = iter_row$dateTime,
+          level_start = iter_row$level,
+          dateTime_end = iter_row_begin,
+          level_end = iter_row$level,
+          seconds = lubridate::seconds(iter_row$seconds)
+        ))
+        idx_row <- idx_row + 1
+        lst_dtbl[[idx_row]] <- iter_dat
+      }
+
+      if (nrow(sleep) > 1) { # a sleep record with a single level has no changes of the level to connect
+        for (ROW in 1:(nrow(sleep) - 1)) {
+          iter_row <- sleep[ROW, , drop = F]
+          iter_row$dateTime_end <- iter_row$dateTime + lubridate::seconds(iter_row$seconds)
+          iter_row$level_end <- iter_row$level
+          COLNAMS <- colnames(iter_row)
+
+          iter_row_next <- sleep[ROW + 1, , drop = F]
+          iter_row_next$dateTime_end <- iter_row_next$dateTime + lubridate::seconds(iter_row_next$seconds)
+          iter_row_next$level_end <- iter_row_next$level
+          colnames(iter_row_next) <- c("dateTime_end", "level", "seconds", "dateTime", "level_end")
+          iter_row_next <- iter_row_next[, COLNAMS]
+
+          idx_group <- idx_group + 1
+          iter_row$seconds <- NULL
+          iter_row$GROUP <- as.character(idx_group)
+
+          iter_row_next$seconds <- NULL
+          iter_row_next$GROUP <- as.character(idx_group)
+
+          dat_iter <- data.table::rbindlist(list(iter_row, iter_row_next))
+          colnames(dat_iter) <- c("dateTime_start", "level_start", "dateTime_end", "level_end", "GROUP")
+
+          lst_dtbl_group[[idx_group]] <- dat_iter
+        }
+      }
     }
 
     lst_dtbl <- data.table::rbindlist(lst_dtbl)
 
     if (verbose) cat("Groups for the sleep-time will be created ...\n")
-    lst_dtbl_group <- list()
-
-    for (ROW in 1:(nrow(sleep) - 1)) {
-      iter_row <- sleep[ROW, , drop = F]
-      iter_row$dateTime_end <- iter_row$dateTime + lubridate::seconds(iter_row$seconds)
-      iter_row$level_end <- iter_row$level
-      COLNAMS <- colnames(iter_row)
-
-      iter_row_next <- sleep[ROW + 1, , drop = F]
-      iter_row_next$dateTime_end <- iter_row_next$dateTime + lubridate::seconds(iter_row_next$seconds)
-      iter_row_next$level_end <- iter_row_next$level
-      colnames(iter_row_next) <- c("dateTime_end", "level", "seconds", "dateTime", "level_end")
-      iter_row_next <- iter_row_next[, COLNAMS]
-
-      iter_row$seconds <- NULL
-      iter_row$GROUP <- as.character(ROW)
-
-      iter_row_next$seconds <- NULL
-      iter_row_next$GROUP <- as.character(ROW)
-
-      dat_iter <- data.table::rbindlist(list(iter_row, iter_row_next))
-      colnames(dat_iter) <- c("dateTime_start", "level_start", "dateTime_end", "level_end", "GROUP")
-
-      lst_dtbl_group[[ROW]] <- dat_iter
+    if (length(lst_dtbl_group) > 0) {
+      lst_dtbl_group <- data.table::rbindlist(lst_dtbl_group)
+    } else {
+      lst_dtbl_group <- data.table::data.table(
+        dateTime_start = lst_dtbl$dateTime_start[0], level_start = character(0),
+        dateTime_end = lst_dtbl$dateTime_start[0], level_end = character(0), GROUP = character(0)
+      )
     }
-
-    lst_dtbl_group <- data.table::rbindlist(lst_dtbl_group)
 
     if (verbose) cat(glue::glue("The 'ggplot' for day '{date}' will be created ..."), "\n")
 
@@ -668,8 +722,14 @@ sleep_single_day <- function(sleep_data,
       group = level_start,
       colour = level_start
     )) +
-      ggplot2::geom_segment(size = 2, ggplot2::aes(colour = level_end)) +
-      ggplot2::geom_line(data = lst_dtbl_group, ggplot2::aes(group = GROUP), size = 2) +
+      ggplot2::geom_segment(linewidth = 2, ggplot2::aes(colour = level_end))
+
+    if (nrow(lst_dtbl_group) > 0) {
+      plt <- plt +
+        ggplot2::geom_line(data = lst_dtbl_group, ggplot2::aes(group = GROUP), linewidth = 2)
+    }
+
+    plt <- plt +
       paletteer::scale_color_paletteer_d(ggplot_color_palette, direction = -1) +
       ggplot2::ggtitle(glue::glue("Sleep value at {date} ( '{as.character(lubridate::wday(date, label = TRUE))}' )")) +
       ggplot2::scale_x_datetime(date_breaks = "30 min", date_labels = "%H:%M") +
@@ -720,6 +780,14 @@ sleep_single_day <- function(sleep_data,
 
 sleep_heatmap <- function(level_data,
                           angle_x_axis = 0) {
+  level_data <- data.table::copy(data.table::as.data.table(level_data))
+  level_data$seconds <- as.numeric(level_data$seconds) # the 'seconds' and 'percent' columns are of class 'Period' (lubridate), which 'ggplot2' (>= 4.0.0) can not map to an aesthetic
+  level_data$percent <- as.numeric(level_data$percent)
+
+  y_labels <- sort(unique(as.character(level_data$level_start))) # one colour for each label of the y-axis, in the order of the labels
+  y_colours <- as.character(level_data$colour_y_axis)[match(y_labels, as.character(level_data$level_start))]
+  if (length(y_colours) == 0) y_colours <- "black"
+
   cols_breaks <- c("Date", "weekday")
   dat_lev_breaks <- level_data[, ..cols_breaks]
   dat_lev_breaks <- dat_lev_breaks[, .(weekday = unique(weekday)), by = "Date"]
@@ -740,7 +808,7 @@ sleep_heatmap <- function(level_data,
       axis.title.x = ggplot2::element_text(size = 12, face = "bold", colour = "blue"),
       axis.title.y = ggplot2::element_text(size = 12, face = "bold", colour = "blue"),
       axis.text.x = ggplot2::element_text(size = 12, face = "bold", colour = "black", angle = angle_x_axis, vjust = 1.0, hjust = 1.0),
-      axis.text.y = ggplot2::element_text(size = 12, face = "bold", colour = level_data$colour_y_axis)
+      axis.text.y = suppressWarnings(ggplot2::element_text(size = 12, face = "bold", colour = y_colours))
     )
   return(plt)
 }
@@ -770,7 +838,11 @@ sleep_heatmap <- function(level_data,
 #' require(fitbitViz)
 #'
 #' # 'sleep_data_list' is a named list (names = dates "YYYY-MM-DD")
-#' # of parsed Fitbit sleep endpoint responses
+#' # of parsed Fitbit sleep endpoint responses (here the sample input
+#' # of the package)
+#'
+#' file_sleep <- system.file("tests_vignette_rds", "sleep_input.RDS", package = "fitbitViz")
+#' sleep_data_list <- readRDS(file_sleep)
 #'
 #' sleep_ts <- sleep_time_series(
 #'   sleep_data_list = sleep_data_list,
@@ -865,7 +937,9 @@ sleep_time_series <- function(sleep_data_list,
 #'
 #' @param tcx_file a character string specifying the path to a TCX file exported from the Fitbit app or website.
 #'   TCX (Training Center XML) files can be exported from the Fitbit website under account settings or from the
-#'   Fitbit app by sharing a specific activity.
+#'   Fitbit app by sharing a specific activity. The track points of all laps of the file are returned. Track points
+#'   without a GPS position (latitude and longitude) are removed. The 'sample_activity.tcx' file of the
+#'   'tests_vignette_rds' directory of the package is a small sample file.
 #' @param time_zone a character string specifying the time zone parameter ('tz') as is defined in the 'lubridate::ymd_hms()' function
 #' @param verbose a boolean. If TRUE then information will be printed out in the console
 #' @return either NULL or an object of class data.table
@@ -884,10 +958,12 @@ sleep_time_series <- function(sleep_data_list,
 #' require(fitbitViz)
 #'
 #' # export the TCX file from the Fitbit website or app for the desired activity
-#' # then pass the file path to GPS_TCX_data()
+#' # then pass the file path to GPS_TCX_data() (here a small sample file of the package)
+#'
+#' file_tcx <- system.file("tests_vignette_rds", "sample_activity.tcx", package = "fitbitViz")
 #'
 #' res_tcx <- GPS_TCX_data(
-#'   tcx_file = "/path/to/activity.tcx",
+#'   tcx_file = file_tcx,
 #'   time_zone = "Europe/Athens",
 #'   verbose = TRUE
 #' )
@@ -905,24 +981,57 @@ GPS_TCX_data <- function(tcx_file,
   tcx_lst <- XML::xmlToList(tcx_dat)
   if (length(tcx_lst) == 0) stop("The 'XML::xmlToList()' function returned an emtpy list!", call. = F)
 
-  dat_tcx <- tcx_lst$Activities$Activity$Lap$Track
-  if (is.null(dat_tcx)) {
+  # all track points of all laps (and tracks) of all activities of the file
+  only_named <- function(x, nm) {
+    if (!is.list(x) || is.null(names(x))) {
+      return(list())
+    }
+    x[names(x) == nm]
+  }
+  field <- function(x) {
+    if (is.null(x)) {
+      return(NA_character_)
+    }
+    x <- unlist(x)
+    if (length(x) == 0) NA_character_ else as.character(x[1])
+  }
+
+  dat_tcx <- list()
+  for (activity in only_named(tcx_lst$Activities, "Activity")) {
+    for (lap in only_named(activity, "Lap")) {
+      for (track in only_named(lap, "Track")) {
+        dat_tcx <- c(dat_tcx, only_named(track, "Trackpoint"))
+      }
+    }
+  }
+  if (length(dat_tcx) == 0) {
     return(NULL)
   }
-  dat_tcx_df <- lapply(dat_tcx, unlist)
-  dat_tcx_df <- data.table::data.table(do.call(rbind, dat_tcx_df), stringsAsFactors = F)
+
+  # every value is taken by its name, so that a track point without a GPS position or without a heart rate gives a missing value (and not a value of another column)
+  dat_tcx_df <- data.table::data.table(
+    Time = vapply(dat_tcx, function(x) field(x$Time), character(1)),
+    latitude = suppressWarnings(as.numeric(vapply(dat_tcx, function(x) field(x$Position$LatitudeDegrees), character(1)))),
+    longitude = suppressWarnings(as.numeric(vapply(dat_tcx, function(x) field(x$Position$LongitudeDegrees), character(1)))),
+    AltitudeMeters = suppressWarnings(as.numeric(vapply(dat_tcx, function(x) field(x$AltitudeMeters), character(1)))),
+    DistanceMeters = suppressWarnings(as.numeric(vapply(dat_tcx, function(x) field(x$DistanceMeters), character(1)))),
+    HeartRate_Bpm = suppressWarnings(as.numeric(vapply(dat_tcx, function(x) field(x$HeartRateBpm$Value), character(1)))),
+    stringsAsFactors = F
+  )
   if (verbose) cat(glue::glue("The created data.table includes {nrow(dat_tcx_df)} rows and {ncol(dat_tcx_df)} columns"), "\n")
 
-  if (verbose) cat("The data will be formated and the columns will be renamed ...\n")
-  dat_tcx_df$Position.LongitudeDegrees <- as.numeric(dat_tcx_df$Position.LongitudeDegrees)
-  dat_tcx_df$Position.LatitudeDegrees <- as.numeric(dat_tcx_df$Position.LatitudeDegrees)
-  dat_tcx_df$AltitudeMeters <- as.numeric(dat_tcx_df$AltitudeMeters)
-  dat_tcx_df$DistanceMeters <- as.numeric(dat_tcx_df$DistanceMeters)
-  dat_tcx_df$HeartRateBpm.Value <- as.numeric(dat_tcx_df$HeartRateBpm.Value)
-  colnames(dat_tcx_df) <- c("Time", "latitude", "longitude", "AltitudeMeters", "DistanceMeters", "HeartRate_Bpm")
+  idx_no_gps <- which(is.na(dat_tcx_df$latitude) | is.na(dat_tcx_df$longitude))
+  if (length(idx_no_gps) > 0) {
+    if (verbose) cat(glue::glue("{length(idx_no_gps)} track point(s) without a GPS position will be removed ..."), "\n")
+    dat_tcx_df <- dat_tcx_df[-idx_no_gps, ]
+    if (nrow(dat_tcx_df) == 0) {
+      return(NULL)
+    }
+  }
 
-  date_time <- suppressMessages(lubridate::ymd_hms(dat_tcx_df$Time, tz = time_zone)) # specify region to get the correct time once converted to 'ymd_hms()' using lubridate  [ see: https://stackoverflow.com/a/59900748/8302386 ]
-  vec_date <- as.Date(date_time)
+  if (verbose) cat("The data will be formated and the columns will be renamed ...\n")
+  date_time <- suppressMessages(lubridate::ymd_hms(dat_tcx_df$Time, tz = time_zone)) # specify region to get the correct time once converted to 'ymd_hms()' using lubridate  [ the time of the file is either UTC or it includes the difference to UTC ]
+  vec_date <- as.Date(date_time, tz = time_zone)
   vec_time <- hms::as_hms(date_time)
   dat_tcx_df$Time <- NULL
   dat_tcx_df$Date <- vec_date
@@ -1052,7 +1161,7 @@ leafGL_point_coords <- function(dat_gps_tcx,
 #'
 #' @details
 #'
-#' To create the buffer in meters using the 'sf' package I had to transform to another projection - by default I've used 7801 - as suggested in the following stackoverflow thread, https://stackoverflow.com/a/54754935/8302386
+#' To create the buffer in meters using the 'sf' package I had to transform to another projection as suggested in the following stackoverflow thread, https://stackoverflow.com/a/54754935/8302386. The projection is the UTM zone of the centre of the input coordinates (up to version 1.0.8 it was always EPSG:7801, a projection for Bulgaria, which gave too small buffers far from it, for instance approximately 420 instead of 1000 meters in the southern hemisphere)
 #'
 #' @export
 #'
@@ -1100,8 +1209,13 @@ extend_AOI_buffer <- function(dat_gps_tcx,
   dat_gps_tcx <- sf::st_bbox(dat_gps_tcx)
   dat_gps_tcx <- sf::st_as_sfc(dat_gps_tcx)
 
-  if (verbose) cat(glue::glue("Transform the projection of the 'sf' object from  {CRS}  to 7801 ..."), "\n")
-  dat_gps_tcx <- sf::st_transform(dat_gps_tcx, crs = 7801) # transform to another projection (by default 7801) so that I can use meters for the 'dist' parameter as suggested in: https://stackoverflow.com/a/54754935/8302386
+  # a projection in meters for the 'dist' parameter of the buffer: the UTM zone of the centre of the area (the previously used EPSG:7801 is a projection for Bulgaria and gave too small buffers far from it)
+  aoi_centre <- as.numeric(sf::st_bbox(sf::st_transform(dat_gps_tcx, crs = 4326)))
+  aoi_centre <- c((aoi_centre[1] + aoi_centre[3]) / 2, (aoi_centre[2] + aoi_centre[4]) / 2)
+  crs_meters <- ifelse(aoi_centre[2] >= 0, 32600, 32700) + (floor((aoi_centre[1] + 180) / 6) %% 60) + 1
+
+  if (verbose) cat(glue::glue("Transform the projection of the 'sf' object from  {CRS}  to {crs_meters} ..."), "\n")
+  dat_gps_tcx <- sf::st_transform(dat_gps_tcx, crs = crs_meters)
 
   if (verbose) cat(glue::glue("Create a buffer of  {buffer_in_meters}  meters using as input the initial sf object ..."), "\n")
   buffer <- sf::st_buffer(dat_gps_tcx,
@@ -1296,7 +1410,7 @@ crop_DEM <- function(tif_or_vrt_dem_file,
 #' @param dat_gps_tcx this parameter corresponds to the output data.table of the 'GPS_TCX_data()' function
 #' @param CRS an integer specifying the Coordinates Reference System. The recommended value for this data is 4326 (which is also the default value)
 #' @param verbose a boolean. If TRUE then information will be printed out in the console
-#' @param time_split_asc_desc if NULL then the maximum altitude coordinates point will be used as a split point of the route, otherwise the user can give a lubridate 'hours-minutes-seconds' object such as: lubridate::hms('17:05:00')
+#' @param time_split_asc_desc if NULL then the maximum altitude coordinates point will be used as a split point of the route, otherwise the user can give a lubridate 'hours-minutes-seconds' object such as: lubridate::hms('17:05:00'). If the route only ascends or only descends (the split point is at the end or at the begin of the route) then the whole route is returned as a single line and the other line is NULL
 #' @return an object of class list
 #'
 #' @import magrittr
@@ -1358,6 +1472,10 @@ gps_lat_lon_to_LINESTRING <- function(dat_gps_tcx,
     idx_max <- idx_max[1] # and then set as the split index the first observation of the extracted indices
   }
 
+  N_ROWS <- nrow(dat_gps_tcx)
+  if (N_ROWS < 2) stop("The 'dat_gps_tcx' parameter must include at least 2 rows (GPS points) to create a line!", call. = F)
+  if (is.na(idx_max)) idx_max <- N_ROWS # the 'time_split_asc_desc' is later than the last GPS point: the whole route is the ascending part
+
   if (verbose) {
     min_t <- as.character(dat_gps_tcx$Time[which.min(dat_gps_tcx$Time)])
     max_t <- as.character(dat_gps_tcx$Time[which.max(dat_gps_tcx$Time)])
@@ -1366,20 +1484,29 @@ gps_lat_lon_to_LINESTRING <- function(dat_gps_tcx,
     cat(glue::glue("The time  '{spl_t}'  was picked as a split point [ with minimum  '{min_t}'  and maximum  '{max_t}'  time ]"), "\n")
   }
 
-  color_line <- rep(NA_character_, nrow(dat_gps_tcx))
-  color_line[1:idx_max] <- "blue"
-  color_line[(idx_max + 1):length(color_line)] <- "red"
+  # a line needs at least 2 points: a route that only ascends (the split point is one of the last 2 points) or only descends (the split point is the first point) gives a single line and the other one is NULL
+  color_line <- rep("blue", N_ROWS)
+  if (idx_max <= 1) {
+    color_line <- rep("red", N_ROWS)
+  } else if (idx_max < N_ROWS - 1) {
+    color_line[(idx_max + 1):N_ROWS] <- "red"
+  }
 
   dat_gps_tcx$color_line <- color_line
   dat_gps_tcx <- split(dat_gps_tcx, by = "color_line")
 
-  dat_line_str_ASC <- sf::st_as_sf(dat_gps_tcx$blue, coords = c("longitude", "latitude"), crs = CRS) %>%
-    sf::st_combine() %>%
-    sf::st_cast("LINESTRING") # see: https://github.com/r-spatial/sf/issues/321#issuecomment-489045859
-  # plot(dat_line_str_ASC)
-  dat_line_str_DESC <- sf::st_as_sf(dat_gps_tcx$red, coords = c("longitude", "latitude"), crs = CRS) %>%
-    sf::st_combine() %>%
-    sf::st_cast("LINESTRING")
+  dat_line_str_ASC <- dat_line_str_DESC <- NULL
+
+  if (!is.null(dat_gps_tcx$blue)) {
+    dat_line_str_ASC <- sf::st_as_sf(dat_gps_tcx$blue, coords = c("longitude", "latitude"), crs = CRS) %>%
+      sf::st_combine() %>%
+      sf::st_cast("LINESTRING") # see: https://github.com/r-spatial/sf/issues/321#issuecomment-489045859
+  }
+  if (!is.null(dat_gps_tcx$red)) {
+    dat_line_str_DESC <- sf::st_as_sf(dat_gps_tcx$red, coords = c("longitude", "latitude"), crs = CRS) %>%
+      sf::st_combine() %>%
+      sf::st_cast("LINESTRING")
+  }
 
   return(list(
     line_ASC = dat_line_str_ASC,
@@ -1640,7 +1767,7 @@ rayshader_3d_DEM <- function(rst_buf,
     if (inherits(linestring_ASC_DESC, "list")) {
       if (!all(names(linestring_ASC_DESC) %in% c("line_ASC", "line_DESC"))) stop("The named list must include the 'line_ASC', 'line_DESC' sublists!", call. = F)
 
-      rayshade_3d <- rayshader::add_overlay(
+      if (!is.null(linestring_ASC_DESC$line_ASC)) rayshade_3d <- rayshader::add_overlay(
         hillshade = rayshade_3d, overlay = rayshader::generate_line_overlay(linestring_ASC_DESC$line_ASC,
           linewidth = 3,
           color = "blue",
@@ -1650,7 +1777,7 @@ rayshader_3d_DEM <- function(rst_buf,
         alphalayer = 0.8
       )
 
-      rayshade_3d <- rayshader::add_overlay(
+      if (!is.null(linestring_ASC_DESC$line_DESC)) rayshade_3d <- rayshader::add_overlay(
         hillshade = rayshade_3d, overlay = rayshader::generate_line_overlay(linestring_ASC_DESC$line_DESC,
           linewidth = 3,
           color = "red",
@@ -1677,7 +1804,7 @@ rayshader_3d_DEM <- function(rst_buf,
   rayshade_3d <- tryCatch(rayshader::plot_3d(
     heightmap = elevation_aoi,
     hillshade = rayshade_3d,
-    zoom = 0.5,
+    zoom = zoom,
     zscale = 10,
     # fov = 0,
     # theta = 0,
@@ -1691,6 +1818,8 @@ rayshader_3d_DEM <- function(rst_buf,
     waterlinealpha = 0.3,
     verbose = verbose
   ), error = function(e) e)
+
+  if (inherits(rayshade_3d, "error")) stop("The 3-dimensional map could not be created: ", conditionMessage(rayshade_3d), call. = F)
 
   if (!is.null(elevation_sample_points)) {
     for (ROW in 1:nrow(elevation_sample_points)) {

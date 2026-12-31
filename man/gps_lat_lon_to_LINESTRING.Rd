@@ -18,7 +18,7 @@ gps_lat_lon_to_LINESTRING(
 
 \item{verbose}{a boolean. If TRUE then information will be printed out in the console}
 
-\item{time_split_asc_desc}{if NULL then the maximum altitude coordinates point will be used as a split point of the route, otherwise the user can give a lubridate 'hours-minutes-seconds' object such as: lubridate::hms('17:05:00')}
+\item{time_split_asc_desc}{if NULL then the maximum altitude coordinates point will be used as a split point of the route, otherwise the user can give a lubridate 'hours-minutes-seconds' object such as: lubridate::hms('17:05:00'). If the route only ascends or only descends (the split point is at the end or at the begin of the route) then the whole route is returned as a single line and the other line is NULL}
 }
 \value{
 an object of class list
