@@ -58,7 +58,11 @@ if (FALSE) { # \dontrun{
 require(fitbitViz)
 
 # 'sleep_data_list' is a named list (names = dates "YYYY-MM-DD")
-# of parsed Fitbit sleep endpoint responses
+# of parsed Fitbit sleep endpoint responses (here the sample input
+# of the package)
+
+file_sleep <- system.file("tests_vignette_rds", "sleep_input.RDS", package = "fitbitViz")
+sleep_data_list <- readRDS(file_sleep)
 
 sleep_ts <- sleep_time_series(
   sleep_data_list = sleep_data_list,

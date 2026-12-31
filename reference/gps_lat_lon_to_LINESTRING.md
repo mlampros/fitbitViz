@@ -34,7 +34,10 @@ gps_lat_lon_to_LINESTRING(
 
   if NULL then the maximum altitude coordinates point will be used as a
   split point of the route, otherwise the user can give a lubridate
-  'hours-minutes-seconds' object such as: lubridate::hms('17:05:00')
+  'hours-minutes-seconds' object such as: lubridate::hms('17:05:00'). If
+  the route only ascends or only descends (the split point is at the end
+  or at the begin of the route) then the whole route is returned as a
+  single line and the other line is NULL
 
 ## Value
 

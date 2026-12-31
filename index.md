@@ -13,7 +13,7 @@
   [\#8](https://github.com/mlampros/fitbitViz/issues/8),
   [\#11](https://github.com/mlampros/fitbitViz/issues/11)).
 - Users who need the previous API-based version can install it with
-  `remotes::install_github("mlampros/fitbitViz@v1.0.7")` or from the
+  `remotes::install_version("fitbitViz", version = "1.0.7")` or from the
   CRAN archive at
   `https://cran.r-project.org/src/contrib/Archive/fitbitViz/fitbitViz_1.0.7.tar.gz`
   (the version 1.0.7 is no longer maintained)
@@ -38,6 +38,7 @@ which includes the **30- and 90-meter elevation data**.
 To install the package from CRAN use,
 
 ``` r
+
 install.packages("fitbitViz")
 ```
 
@@ -46,6 +47,7 @@ install.packages("fitbitViz")
 and to download the latest version of the package from Github,
 
 ``` r
+
 remotes::install_github('mlampros/fitbitViz')
 ```
 
@@ -61,7 +63,7 @@ cite `https://CRAN.R-project.org/package=fitbitViz`:
   title = {{fitbitViz}: Fitbit Visualizations},
   author = {Lampros Mouselimis},
   year = {2026},
-  note = {R package version 1.0.8},
+  note = {R package version 1.1.0},
   url = {https://CRAN.R-project.org/package=fitbitViz},
 }
 ```

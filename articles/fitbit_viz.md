@@ -16,6 +16,7 @@ We can now define the remaining variables,
   
 
 ``` r
+
 WEEK <- 11 # for this use case pick the 11th week of the year 2021
 
 weeks_2021 <- fitbitViz:::split_year_in_weeks(year = 2021) # split a year in weeks
@@ -65,6 +66,7 @@ vertical and horizontal **blue** line,
   
 
 ``` r
+
 # .......................
 # heart rate time series
 # .......................
@@ -101,6 +103,7 @@ heart rate Levels in the **y-axis** for each day of the specified week
   
 
 ``` r
+
 # ............................
 # heart rate intraday heatmap [ plot options: https://yihui.org/knitr/options/#plots ]
 # ............................
@@ -142,6 +145,7 @@ adjusting the **type** parameter.
   
 
 ``` r
+
 # .......................
 # heart rate variability
 # .......................
@@ -173,6 +177,7 @@ light blue,
   
 
 ``` r
+
 # .......................
 # sleep data time series
 # .......................
@@ -207,6 +212,7 @@ pass its path to
   
 
 ``` r
+
 # ....................................................
 # return the gps-tcx data.table from an exported .tcx file
 # ....................................................
@@ -228,6 +234,7 @@ route),
   
 
 ``` r
+
 # ................................
 # Create the Leaflet / LeafGL Map
 # ................................
@@ -244,6 +251,7 @@ res_lft <- fitbitViz::leafGL_point_coords(
   
 
 ``` r
+
 res_lft
 ```
 
@@ -266,6 +274,7 @@ interest),
   
 
 ``` r
+
 # ...................................................
 # compute the sf-object buffer and the raster-extend  (1000 meters buffer)
 # ...................................................
@@ -292,6 +301,7 @@ next 3-dimensional map using the elevation data,
   
 
 ``` r
+
 # ..................................................................
 # Download the Copernicus DEM 30m elevation data
 # there is also the option to download the DEM 90m elevation data
@@ -361,6 +371,7 @@ alternative to specify the split point based on time using the
   
 
 ``` r
+
 linestring_dat <- fitbitViz::gps_lat_lon_to_LINESTRING(
   dat_gps_tcx = res_tcx,
   CRS = 4326,
@@ -378,6 +389,7 @@ the previously computed *‘res_tcx’* data,
   
 
 ``` r
+
 idx_3m <- c(
   which.min(res_tcx$AltitudeMeters),
   as.integer(length(res_tcx$AltitudeMeters) / 2),
@@ -395,6 +407,7 @@ and finally we visualize the *3-dimensional Rayshader Map*,
   
 
 ``` r
+
 # .....................................................
 # Conversion of the 'SpatRaster' to a raster object
 # because the 'rayshader' package accepts only rasters
